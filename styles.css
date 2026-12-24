@@ -1206,3 +1206,14 @@ mark { background: #f3e5c3; }
   .settings-layout { grid-template-columns: 1fr; }
   .model-notice { align-items: flex-start; flex-direction: column; }
 }
+
+/* 本地版书架修正：标题横排完整显示，容器不保留旧书架底色 */
+.shelf-frame { min-height: 0; background: transparent; box-shadow: none; }
+.bookshelf { min-height: 0; height: auto; }
+.book-title { width: auto; max-width: 100%; overflow: visible; white-space: normal; }
+.shelf-frame { padding: 0; border: 0; background: transparent; }
+.shelf-frame-head { padding: 0 0 10px; }
+.book-slot { margin: 0; box-shadow: none; }
+.book { box-shadow: none; }
+.bookshelf { box-shadow: none; align-items: stretch; align-content: start; }
+.book-slot { align-items: stretch; justify-content: flex-start; padding: 0; }
