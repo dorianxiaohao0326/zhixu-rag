@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const API_BASE = '/api/v1';
+  const API_BASE = `${window.location.pathname.replace(/\/+$/, '')}/api/v1`;
   const BOOK_COLORS = ['#263d55', '#5a332c', '#3f4f38', '#6a5130', '#34343a', '#63363d', '#274a44', '#75634a', '#4a3b5c', '#71513a'];
   const VIEW_META = {
     ask: ['01 / 提问', '向书架提问'],
