@@ -1,0 +1,25 @@
+services:
+  zhixu:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: zhixu-rag-local
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      RAG_DATA_DIR: /app/data
+      RAG_MODEL_DIR: /app/models/bge-small-zh-v1.5
+      RAG_COOKIE_PATH: /
+      # 可选：也可以在这里预置自己的 OpenAI 兼容 API。
+      # 更推荐启动后在网页设置页填写；不要把真实 Key 提交到 Git。
+      # RAG_PLATFORM_API_KEY: replace-with-your-own-key
+      # RAG_PLATFORM_BASE_URL: https://api.deepseek.com
+      # RAG_PLATFORM_MODEL: deepseek-chat
+    volumes:
+      - zhixu-data:/app/data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+volumes:
+  zhixu-data:

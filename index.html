@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="知序本地版：资料和模型配置都在本机，提问时回到原文。">
+  <title>知序 — 本地资料书架</title>
+  <link rel="stylesheet" href="styles.css?v=20261224-local1">
+</head>
+<body>
+  <svg class="svg-defs" aria-hidden="true">
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13M10 11v5m4-5v5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="12" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M16 8V5H5v11h3" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4m0 0L7 9m5-5 5 5M4 20h16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </svg>
+
+  <div id="appShell" class="app-shell">
+    <aside class="side-nav" aria-label="工作台导航">
+      <button type="button" class="wordmark wordmark-button" data-home aria-label="回到知序首页">知序<span>ZHIXU</span></button>
+      <nav>
+        <button type="button" data-view="ask"><span>01</span>提问</button>
+        <button type="button" data-view="library"><span>02</span>书架</button>
+        <button type="button" data-view="mindmap"><span>03</span>导图</button>
+        <button type="button" data-view="import"><span>04</span>导入</button>
+        <button type="button" data-view="settings"><span>05</span>设置</button>
+      </nav>
+      <div class="side-account">
+        <p id="sideModel">本地模型</p>
+        <p id="sideModelStatus">正在读取配置</p>
+        <button type="button" class="text-button" data-view="settings">模型设置</button>
+      </div>
+    </aside>
+
+    <div class="app-main">
+      <header class="app-topbar">
+        <div>
+          <p id="viewKicker" class="folio">01 / 提问</p>
+          <h1 id="viewTitle">向书架提问</h1>
+        </div>
+        <div class="account-line">
+          <span>本地运行</span><span class="account-sep">/</span>
+          <span id="topModel">模型读取中</span><span class="account-sep">/</span>
+          <span id="topModelStatus">—</span>
+        </div>
+      </header>
+
+
+      <section id="view-ask" class="view ask-view">
+        <div id="modelNotice" class="model-notice" hidden>
+          <p><strong>还没有配置模型。</strong>配置自己的 API Key 后可以生成回答和导图；现在仍可切换到“查原文”检索资料。</p>
+          <button type="button" class="button button-dark" data-view="settings">去设置</button>
+        </div>
+        <div class="ask-layout">
+          <aside class="history-column" aria-label="历史对话">
+            <div class="column-head">
+              <h2>历史</h2>
+              <button type="button" id="newConversationBtn" class="text-button">新建</button>
+            </div>
+            <div id="conversationList" class="conversation-list"></div>
+          </aside>
+
+          <div class="chat-column">
+            <div id="chatScroll" class="chat-scroll">
+              <div id="emptyState" class="empty-state">
+                <p class="folio">开始提问</p>
+                <h2>先选好书，<br>再问问题。</h2>
+                <p id="scopeSummary">正在读取书架。</p>
+                <div class="starter-list">
+                  <button type="button" data-starter="概括这些资料的主要结论，并逐条给出处。">概括主要结论</button>
+                  <button type="button" data-starter="这些资料里，哪些说法互相矛盾？">找互相矛盾的说法</button>
+                  <button type="button" data-starter="把关键概念按出现顺序列出来，并标明原文位置。">列出关键概念</button>
+                </div>
+              </div>
+              <div id="messageList" class="message-list" aria-live="polite"></div>
+            </div>
+
+            <form id="composer" class="composer">
+              <div class="composer-meta">
+                <div class="mode-switch" role="tablist" aria-label="提问方式">
+                  <button type="button" role="tab" data-mode="answer" aria-selected="true">回答</button>
+                  <button type="button" role="tab" data-mode="retrieval" aria-selected="false">查原文</button>
+                </div>
+                <button type="button" id="scopeButton" class="text-button">书架范围</button>
+              </div>
+              <label class="sr-only" for="questionInput">问题</label>
+              <textarea id="questionInput" rows="3" placeholder="写下问题。回答只依据当前选中的资料。"></textarea>
+              <div class="composer-foot">
+                <span id="composerHint">Enter 发送，Shift + Enter 换行</span>
+                <button type="submit" id="sendBtn" class="button button-dark">发送<svg><use href="#i-arrow"></use></svg></button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-library" class="view" hidden>
+        <div class="library-head">
+          <div><h2 id="kbName">我的书架</h2><p id="libraryStats">—</p></div>
+          <div class="library-tools">
+            <label class="search-box"><span>查找</span><input id="docSearch" type="search" placeholder="书名或内容"></label>
+            <button type="button" id="selectAllDocs" class="button button-line">全部上架检索</button>
+            <button type="button" id="clearDocs" class="button button-line">清空范围</button>
+          </div>
+        </div>
+        <div class="shelf-frame">
+          <div class="shelf-caption"><span>藏书</span><span id="shelfCount">0 册</span></div>
+          <div id="documentList" class="bookshelf"></div>
+        </div>
+        <p class="shelf-note">点资料看原文；勾选决定提问范围；删除在每份资料下方。</p>
+      </section>
+
+      <section id="view-mindmap" class="view mindmap-view" hidden>
+        <div class="mindmap-toolbar">
+          <div>
+            <h2>章节导图</h2>
+            <p id="mindMapMeta">选一本书，先看清结构，再逐个节点回到原文。</p>
+          </div>
+          <div class="mindmap-toolbar-actions">
+            <button type="button" id="mindMapGenerateBtn" class="button button-dark">生成导图</button>
+            <button type="button" id="mindMapDeleteBtn" class="button button-line" hidden>删除导图</button>
+          </div>
+        </div>
+
+        <div class="mindmap-layout">
+          <aside class="mindmap-rail" aria-label="导图资料">
+            <label class="field mindmap-doc-field">
+              <span>资料</span>
+              <select id="mindMapDocSelect" aria-label="选择资料"></select>
+            </label>
+            <div class="mindmap-list-head">
+              <h3>已有导图</h3>
+              <span id="mindMapCount">0 份</span>
+            </div>
+            <div id="mindMapList" class="mindmap-list"></div>
+            <p id="mindMapStatus" class="mindmap-status" role="status" aria-live="polite"></p>
+          </aside>
+
+          <div class="mindmap-stage">
+            <div class="mindmap-canvas-tools" aria-label="画布工具">
+              <button type="button" id="mindMapZoomOut" aria-label="缩小">−</button>
+              <span id="mindMapZoomLabel">100%</span>
+              <button type="button" id="mindMapZoomIn" aria-label="放大">＋</button>
+              <button type="button" id="mindMapFit">适应画布</button>
+            </div>
+            <div id="mindMapCanvasWrap" class="mindmap-canvas-wrap">
+              <svg id="mindMapSvg" class="mindmap-svg" role="tree" aria-label="思维导图"></svg>
+              <div id="mindMapEmpty" class="mindmap-empty"></div>
+            </div>
+            <p class="mindmap-hint">拖动画布，滚轮缩放；点节点看原文依据，点圆圈展开或收起下级。</p>
+          </div>
+
+          <aside id="mindMapDetail" class="mindmap-detail" aria-label="节点详情"></aside>
+        </div>
+      </section>
+
+      <section id="view-import" class="view" hidden>
+        <div class="import-grid">
+          <section class="import-block">
+            <div class="block-head"><span>01</span><h2>导入文件</h2></div>
+            <label id="dropZone" class="drop-zone" for="fileInput">
+              <svg><use href="#i-upload"></use></svg>
+              <strong>把文件拖到这里</strong>
+              <span>或点击选择。PDF、DOCX、TXT、Markdown、CSV、JSON、HTML。</span>
+              <input id="fileInput" type="file" multiple accept=".pdf,.docx,.txt,.md,.markdown,.csv,.json,.html,.htm">
+            </label>
+            <p class="block-note">文件保存在本机。处理完成后，状态变为“可检索”。</p>
+          </section>
+
+          <section class="import-block">
+            <div class="block-head"><span>02</span><h2>粘贴文本</h2></div>
+            <label class="field"><span>标题</span><input id="pasteTitle" type="text" placeholder="例如：第三章讲义"></label>
+            <label class="field"><span>正文</span><textarea id="pasteContent" rows="10" placeholder="粘贴要上架的文字。"></textarea></label>
+            <button type="button" id="pasteImportBtn" class="button button-dark">放上书架</button>
+          </section>
+        </div>
+
+        <section class="queue-section">
+          <div class="column-head"><h2>处理记录</h2><span>最近导入</span></div>
+          <div id="importQueue" class="import-queue"><p class="muted">还没有新的导入。</p></div>
+        </section>
+      </section>
+
+      <section id="view-settings" class="view settings-view" hidden>
+        <div class="settings-layout">
+          <div class="settings-copy">
+            <p class="folio">模型配置</p>
+            <h2>用你自己的 API。</h2>
+            <p>支持 DeepSeek 以及其他 OpenAI 兼容接口。API Key 只保存在这台电脑上，页面不会回填明文；回答和导图会直接请求你填写的服务。</p>
+            <dl class="settings-facts">
+              <div><dt>当前状态</dt><dd id="settingsStatus">正在读取</dd></div>
+              <div><dt>配置来源</dt><dd id="settingsSource">本地设置</dd></div>
+            </dl>
+            <p id="envNotice" class="env-notice" hidden>当前配置由项目根目录的 <code>.env</code> 管理。如需修改，请编辑 <code>.env</code> 后重启服务。</p>
+          </div>
+
+          <form id="modelConfigForm" class="settings-form">
+            <label class="field">
+              <span>API 地址</span>
+              <input id="modelBaseUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://api.deepseek.com" required>
+              <small>填写服务根地址即可，例如 DeepSeek 使用 https://api.deepseek.com。</small>
+            </label>
+            <label class="field">
+              <span>模型名</span>
+              <input id="modelName" type="text" autocomplete="off" placeholder="deepseek-chat" required>
+            </label>
+            <label class="field">
+              <span>API Key</span>
+              <input id="modelApiKey" type="password" autocomplete="new-password" placeholder="粘贴你的 API Key">
+              <small id="apiKeyHint">尚未保存 Key。保存后这里只显示掩码。</small>
+            </label>
+            <p id="settingsMessage" class="settings-message" role="status" aria-live="polite"></p>
+            <div class="settings-actions">
+              <button type="submit" id="saveModelBtn" class="button button-dark">保存</button>
+              <button type="button" id="testModelBtn" class="button button-line">测试连接</button>
+              <button type="button" id="clearKeyBtn" class="button button-line button-danger">清除 Key</button>
+            </div>
+          </form>
+        </div>
+      </section>
+    </div>
+
+    <nav class="mobile-nav" aria-label="移动端导航">
+      <button type="button" data-view="ask">提问</button>
+      <button type="button" data-view="library">书架</button>
+      <button type="button" data-view="mindmap">导图</button>
+      <button type="button" data-view="import">导入</button>
+      <button type="button" data-view="settings">设置</button>
+    </nav>
+  </div>
+
+  <aside id="sourceDrawer" class="source-drawer" hidden aria-label="原文">
+    <header>
+      <div>
+        <p class="folio">原文</p>
+        <h2 id="sourceTitle">—</h2>
+        <p id="sourceMeta">—</p>
+      </div>
+      <button type="button" id="sourceClose" class="icon-button" aria-label="关闭原文"><svg><use href="#i-close"></use></svg></button>
+    </header>
+    <div id="sourceBody" class="source-body"></div>
+  </aside>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <script src="app.js?v=20261224-local1"></script>
+</body>
+</html>

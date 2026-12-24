@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# 本地运行数据与密钥
+.env
+.env.*
+!.env.example
+data/
+backend/data/
+*.db
+*.db-shm
+*.db-wal
+master.key
+
+# 本地模型（首次启动自动下载，不提交到 Git）
+models/
+backend/models/
+*.onnx
+*.part
+
+# 日志与临时文件
+*.log
+tmp/
+.DS_Store
