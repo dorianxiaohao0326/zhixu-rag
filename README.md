@@ -1,10 +1,26 @@
-# 知序 RAG 本地版
+# 知序 · Zhixu RAG
+
+> 把资料放上书架，提问时回到原文。
 
 知序是一个可以自己部署、自己配置 API Key 的本地知识库。把讲义、论文和文档放进书架后，可以在自己的资料范围内提问；回答会标出原文出处，也可以生成思维导图、沿着引导问题继续追问。
 
-本地版没有订阅、没有平台账号，也不依赖作者的服务器。资料、账号、对话和索引默认保存在你自己的电脑或服务器上；生成回答时，只把检索到的相关片段发送给你配置的模型服务。
+知序是本地优先的中文 RAG 知识库：没有订阅、没有平台账号，也不依赖作者的服务器。打开即可使用，资料、对话和索引默认保存在你自己的电脑或服务器上；生成回答时，只把检索到的相关片段发送给你配置的模型服务。
 
-## 功能
+## 界面预览
+
+### 向书架提问
+
+![知序提问页](docs/images/ask.png)
+
+### 我的资料库
+
+![知序资料库](docs/images/library.png)
+
+### 配置自己的 API
+
+![知序模型设置页](docs/images/settings.png)
+
+## 系统功能介绍
 
 - 导入 PDF、DOCX、TXT、Markdown、CSV、JSON、HTML，或直接粘贴文本
 - 本地中文 Embedding：`bge-small-zh-v1.5` INT8 ONNX，CPU 即可运行
@@ -13,8 +29,23 @@
 - 每次问答后生成 3 个引导追问
 - 为每份资料生成思维导图，节点可标记“已懂 / 不懂”、查看原文或继续提问
 - 普通资料列表式书架，可搜索、选择检索范围、预览和删除资料
-- 本地注册登录与账号数据隔离
+- 本地单用户，打开直接进入应用，无需注册登录
 - 自己配置 OpenAI 兼容 API，不绑定某一家模型厂商
+
+### 工作方式
+
+1. **导入**：把 PDF、DOCX、Markdown 等资料放进书架，系统在本机解析、切分并建立索引。
+2. **检索**：提问时先用 BM25 与本地向量模型做混合召回，再由你配置的大模型理解问题、扩展子查询并对证据重排。
+3. **回答**：模型只依据召回的原文片段流式作答，关键结论带出处；点击引用即可回到原文核对。
+4. **继续学**：每次回答后给出深入原理、对比辨析、例题应用三个引导追问；也可以为单份资料生成带原文摘录的思维导图。
+5. **查原文**：不配置模型也能用，适合先定位定义、公式和段落出处。
+
+### 设计取向
+
+- **本地优先**：资料、索引、对话和配置都在自己的机器上，不做订阅和额度限制。
+- **出处优先**：回答不是凭空生成，证据不足时应明确说明，而不是编造。
+- **模型自选**：DeepSeek、OpenAI、Ollama 或其他 OpenAI 兼容接口都可以，Key 由使用者自己保管。
+- **编辑排版**：黑白灰加深红强调、细线与编号、衬线标题，像一本能提问的资料册，而不是通用 AI 卡片墙。
 
 ## 快速开始
 
@@ -23,8 +54,8 @@
 需要先安装 Docker Desktop，或 Docker Engine + Docker Compose。
 
 ```bash
-git clone <你的仓库地址>
-cd zhixu-rag-local
+git clone https://github.com/dorianxiaohao0326/zhixu-rag.git
+cd zhixu-rag
 docker compose up --build
 ```
 
@@ -32,7 +63,7 @@ docker compose up --build
 
 <http://localhost:8000>
 
-首次使用先注册一个本地账号，然后进入设置页，填写你自己的 OpenAI 兼容 API Key、Base URL 和模型名，保存并测试连接。
+首次使用进入“设置”页，填写你自己的 OpenAI 兼容 API Key、API 地址和模型名，保存并测试连接。
 
 后台运行：
 
@@ -47,7 +78,7 @@ docker compose logs -f
 docker compose down
 ```
 
-`docker compose down` 不会删除数据卷。只有执行 `docker compose down -v` 才会删除本地账号、资料和对话，请谨慎使用。
+`docker compose down` 不会删除数据卷。只有执行 `docker compose down -v` 才会删除资料和对话，请谨慎使用。
 
 ### 方式二：无 Docker
 
@@ -56,8 +87,8 @@ docker compose down
 macOS / Linux：
 
 ```bash
-git clone <你的仓库地址>
-cd zhixu-rag-local
+git clone https://github.com/dorianxiaohao0326/zhixu-rag.git
+cd zhixu-rag
 ./start.sh
 ```
 
@@ -123,9 +154,9 @@ http://host.docker.internal:11434/v1
 也可以不用网页设置页，改用环境变量预置。参考 [.env.example](.env.example)：
 
 ```bash
-RAG_PLATFORM_API_KEY=replace-with-your-own-key
-RAG_PLATFORM_BASE_URL=https://api.deepseek.com
-RAG_PLATFORM_MODEL=deepseek-chat
+LLM_API_KEY=replace-with-your-own-key
+LLM_BASE_URL=https://api.deepseek.com
+LLM_MODEL=deepseek-chat
 ```
 
 不要把真实 Key 写进代码、README 或提交到 Git。已经泄露的 Key 应立即到服务商后台轮换。
@@ -140,9 +171,9 @@ RAG_PLATFORM_MODEL=deepseek-chat
 
 - SQLite 数据库 `rag.db`
 - 上传的原始文件 `uploads/`
-- 用于加密保存 API Key 的本地主密钥 `master.key`
+- 模型配置 `model-config.json`（包含 API Key，请妥善保管）
 
-备份时请同时备份整个数据卷。只备份数据库、却丢失 `master.key`，已保存的 API Key 将无法解密，需要重新填写。
+备份时请同时备份整个数据卷；其中 `model-config.json` 含 API Key，不要公开分享。
 
 ### 无 Docker
 
@@ -152,7 +183,7 @@ RAG_PLATFORM_MODEL=deepseek-chat
 data/
 ├── rag.db
 ├── uploads/
-└── master.key
+└── model-config.json
 ```
 
 模型保存在：
@@ -172,7 +203,7 @@ models/bge-small-zh-v1.5/
 - 资料解析、切分、Embedding 和检索都在本地完成。
 - 使用云端模型时，知序会把你的问题、必要的对话上下文和检索到的相关原文片段发送给所配置的模型服务商；不会把整个书架无差别上传。
 - 使用本机 Ollama 等本地模型时，问答也可以完全留在本机。
-- API Key 在本地数据库中加密保存，接口只返回掩码；但运行知序的机器本身仍需妥善保管。
+- API Key 保存在本机 `data/model-config.json`（文件权限 0600），接口只返回掩码、不会回填明文；运行知序的机器本身仍需妥善保管。
 - 默认只监听本机地址。不要在没有 HTTPS、强密码和访问控制的情况下，把服务直接暴露到公网。
 
 ## 常见问题
@@ -216,7 +247,7 @@ HF_ENDPOINT=https://hf-mirror.com python scripts/download_model.py
 ## 项目结构
 
 ```text
-zhixu-rag-local/
+zhixu-rag/
 ├── index.html              # 页面结构
 ├── styles.css              # 全站样式
 ├── app.js                  # 前端交互（原生 JavaScript，无框架）
@@ -231,6 +262,7 @@ zhixu-rag-local/
 ├── start.sh                # macOS / Linux 启动
 ├── start.bat               # Windows 启动
 ├── .env.example            # 环境变量示例
+├── docs/images/            # README 预览图
 ├── data/                   # 运行时生成，不提交 Git
 └── models/                 # 运行时下载，不提交 Git
 ```
